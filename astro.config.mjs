@@ -23,6 +23,9 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
+    // Vercel's Node runtime can't require() an ES module, and @vercel/drives, a dependency of the
+    // Sandbox SDK, does. Bundling the SDK turns that require() into an import at build time.
+    ssr: { noExternal: ["@vercel/sandbox"] },
   },
 
   fonts: [
