@@ -21,6 +21,13 @@
     {
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "automerge": true
+    },
+    {
+      "matchPackageNames": ["@vercel/sandbox"],
+      "automerge": false,
+      "prBodyNotes": [
+        "Versions after 4.0.0 depend on `@vercel/drives`, which `require()`s the ESM-only `@workflow/serde`. Vercel's function runtime rejects that with `ERR_REQUIRE_ESM`, so `/api/sandbox` returns 500 even though the build passes. Before merging, check that `POST /api/sandbox` on the preview deployment returns 200.",
+      ]
     }
   ]
 }
