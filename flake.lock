@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796082575,
-        "narHash": "sha256-8ZJWKEpdK7qgqeX3GygCwR1fMena+sqNYMiNNc/BoVE=",
+        "lastModified": 1796772011,
+        "narHash": "sha256-0UIi5/NxL+a6ONv0N/t1gd1x6UgymtqCgLmAGKkbSXU=",
         "owner": "flick-lang",
         "repo": "flick",
-        "rev": "cf1ec7697a31a8901c70044fcf0d9aef6ee0a066",
+        "rev": "992004748782f62a3984b9e2cb151d5fe2726ccc",
         "type": "github"
       },
       "original": {
