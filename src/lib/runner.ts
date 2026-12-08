@@ -3,6 +3,7 @@ import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import posthog from "posthog-js";
 import { LIFETIME_MS } from "@/consts";
+import { type Emit, MODES, type Mode } from "@/lib/modes";
 
 interface Sandbox {
   name: string;
@@ -15,6 +16,8 @@ interface Sandbox {
 }
 
 type Run = {
+  /** What the run emits for the listing, or null when it runs the program. */
+  emit: Emit | null;
   socket?: WebSocket;
   /** How long creating a sandbox took, or null when a running one was reused. */
   sandboxStartMs: number | null;
@@ -26,6 +29,7 @@ type Run = {
 
 type Outcome =
   | "exited"
+  | "emitted"
   | "compile_error"
   | "stopped"
   | "restarted"
@@ -43,15 +47,24 @@ const ansiDim = (text: string) => `\x1b[2m${text}\x1b[0m`;
 const COMPILING_LINE = ansiDim("Compiling…");
 const RUNNING_LINE = ansiDim("Running…");
 
+/** What the output pane shows: the terminal, or the listing a successful emit produced. */
+export type Output =
+  { view: "terminal" } | { view: "listing"; emit: Emit; text: string };
+
 // $1 is the code. The image has only a shell and flick, so the script sticks to builtins. flick exits
-// non-zero when a compile fails, so a ./main left by an earlier run is never started.
-const SCRIPT = [
-  'printf %s "$1" > main.fl',
-  `printf '${COMPILING_LINE}\\n'`,
-  "flick main.fl",
-  `printf '${RUNNING_LINE}\\n'`,
-  "./main",
-].join(" && ");
+// non-zero when a compile fails, so a ./main left by an earlier run is never started. An emit's
+// output becomes the listing, so it prints nothing else.
+function script(emit: Emit | null) {
+  const steps = emit
+    ? [`flick main.fl --emit ${emit.kind} -o -`]
+    : [
+        `printf '${COMPILING_LINE}\\n'`,
+        "flick main.fl",
+        `printf '${RUNNING_LINE}\\n'`,
+        "./main",
+      ];
+  return ['printf %s "$1" > main.fl', ...steps].join(" && ");
+}
 
 // ANSI colours tuned for each background; xterm's defaults assume a dark one.
 const ANSI = {
@@ -111,13 +124,22 @@ function terminalTheme() {
 }
 
 /**
- * Runs code in a sandbox and connects the terminal straight to its PTY. The sandbox is
- * reused by later runs and expires LIFETIME_MS after the last one. At most one run is
- * active: starting a new one stops the previous.
+ * Runs code in a sandbox and connects the terminal straight to its PTY, or collects what
+ * flick emits for the listing. The sandbox is reused by later runs and expires LIFETIME_MS
+ * after the last one. At most one run is active: starting a new one stops the previous.
  */
 export function createRunner(
   container: HTMLElement,
-  onRunningChange: (running: boolean) => void,
+  {
+    hint,
+    onRunningChange,
+    onOutput,
+  }: {
+    /** The terminal's first line, before any run. */
+    hint: string;
+    onRunningChange: (running: boolean) => void;
+    onOutput: (output: Output) => void;
+  },
 ) {
   const terminal = new Terminal({
     fontFamily: getComputedStyle(container).fontFamily,
@@ -153,8 +175,10 @@ export function createRunner(
   /**
    * Writes a dim line, starting a new line first if the program left the cursor mid-line.
    * The empty write waits for pending output, so the cursor position is up to date.
+   * A status line is always news, so it brings the terminal forward.
    */
   function status(text: string) {
+    onOutput({ view: "terminal" });
     terminal.write("", () => {
       const isMidLine = terminal.buffer.active.cursorX > 0;
       const prefix = isMidLine ? "\r\n" : "";
@@ -162,7 +186,7 @@ export function createRunner(
     });
   }
 
-  status("Press Run to compile and run your program");
+  status(hint);
 
   /** Ends the run. Without a message, no status line is written. */
   function finish(
@@ -240,7 +264,13 @@ export function createRunner(
     socket.binaryType = "arraybuffer";
     run.socket = socket;
 
-    // Replaced when the Compiling line arrives, so connecting doesn't count as compiling.
+    const { emit } = run;
+    // An emit's output, which arrives split across frames.
+    let emitted = "";
+    const emitDecoder = new TextDecoder();
+
+    // Reset when the script starts, then moved to when the Compiling line arrives. An emit prints no such
+    // line, so its compile is timed from the start.
     let compileStartedAt = performance.now();
     const compileMs = () => Math.round(performance.now() - compileStartedAt);
 
@@ -248,16 +278,21 @@ export function createRunner(
       const startMessage = JSON.stringify({
         type: "start",
         command: "sh",
-        args: ["-c", SCRIPT, "sh", code],
+        args: ["-c", script(emit), "sh", code],
         env: ["TERM=xterm-256color"],
         cols: terminal.cols,
         rows: terminal.rows,
       });
+      compileStartedAt = performance.now();
       socket.send(startMessage);
     };
 
     socket.onmessage = ({ data }) => {
       const isOutput = typeof data !== "string";
+      if (isOutput && emit) {
+        emitted += emitDecoder.decode(data, { stream: true });
+        return;
+      }
       if (isOutput) {
         const output = new Uint8Array(data);
         terminal.write(output);
@@ -281,6 +316,18 @@ export function createRunner(
         const compiled = run.programStartedAt !== null;
         // With no program started, the exit is the compiler's.
         if (!compiled) run.compileMs = compileMs();
+        if (emit) {
+          emitted += emitDecoder.decode();
+          if (exitCode === 0) {
+            // The PTY turns each \n into \r\n.
+            const text = emitted.replaceAll("\r\n", "\n");
+            onOutput({ view: "listing", emit, text });
+            finish(run, "emitted", undefined, { exit_code: exitCode });
+            return;
+          }
+          // flick formats its errors for a terminal.
+          terminal.write(emitted);
+        }
         const outcome =
           exitCode !== 0 && !compiled ? "compile_error" : "exited";
         finish(run, outcome, `exited with code ${exitCode}`, {
@@ -301,10 +348,11 @@ export function createRunner(
     };
   }
 
-  async function start(code: string) {
+  async function start(code: string, mode: Mode) {
     // Ends the previous run without a status line, which would land in the freshly cleared terminal.
     if (currentRun) finish(currentRun, "restarted");
     terminal.reset();
+    const { emit } = MODES[mode];
 
     const codeBytes = encoder.encode(code).length;
     if (codeBytes > MAX_CODE_BYTES) {
@@ -316,13 +364,18 @@ export function createRunner(
     }
 
     const run: Run = {
+      emit,
       sandboxStartMs: null,
       compileMs: null,
       programStartedAt: null,
     };
     currentRun = run;
     onRunningChange(true);
-    terminal.focus();
+    // A program reads its input from the terminal. An emit leaves the pane alone until it has a result.
+    if (!emit) {
+      onOutput({ view: "terminal" });
+      terminal.focus();
+    }
 
     try {
       const runSandbox = await acquire(run);

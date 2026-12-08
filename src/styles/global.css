@@ -31,6 +31,7 @@
     --syntax-number: #b45309;
     --syntax-string: #15803d;
     --syntax-comment: #64748b;
+    --syntax-name: #6d28d9;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -55,6 +56,7 @@
       --syntax-number: #f0b563;
       --syntax-string: #8fd19e;
       --syntax-comment: #808080;
+      --syntax-name: #c4a1ff;
     }
   }
 

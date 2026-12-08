@@ -1,0 +1,29 @@
+---
+/** A checkable item for a popover menu. The page's script sets aria-checked on the current one. */
+interface Props {
+  [data: `data-${string}`]: string;
+}
+---
+
+<button
+  role="menuitemradio"
+  aria-checked="false"
+  class="group flex w-full cursor-pointer items-center gap-2 rounded-md py-1.5 pr-3 pl-2 text-left whitespace-nowrap hover:bg-hover focus-visible:bg-hover focus-visible:-outline-offset-2"
+  {...Astro.props}
+>
+  <svg
+    viewBox="0 0 16 16"
+    class="invisible size-4 shrink-0 text-accent group-aria-checked:visible"
+    aria-hidden="true"
+  >
+    <path
+      d="m3.5 8.5 3 3 6-7"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    ></path>
+  </svg>
+  <slot />
+</button>

@@ -1,5 +1,7 @@
 /** localStorage key for the editor's code, restored on the next visit. */
 export const CODE_KEY = "flick:code";
+/** localStorage key for what Run does: run the program, or show its LLVM IR or assembly. */
+export const MODE_KEY = "flick:mode";
 /** localStorage key for setting if the welcome dialog has been shown. */
 export const WELCOME_KEY = "flick:welcome-seen";
 

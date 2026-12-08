@@ -1,12 +1,23 @@
 ---
 import { Font } from "astro:assets";
+import Chevron from "@/components/Chevron.astro";
+import MenuItem from "@/components/MenuItem.astro";
 import WelcomeDialog from "@/components/WelcomeDialog.astro";
 import PostHog from "@/components/PostHog.astro";
 import { examples } from "@/examples";
+import { MODES } from "@/lib/modes";
 import "@/styles/global.css";
 
 const button =
   "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 font-medium whitespace-nowrap hover:bg-hover hover:text-fg";
+// Both halves of the Run button turn into a Stop button while a run is active.
+const runPart =
+  "inline-flex h-8 cursor-pointer items-center bg-primary font-medium text-white hover:bg-primary/90";
+const menu =
+  "inset-auto top-13 m-0 rounded-lg border border-line bg-raised p-1 text-fg shadow-xl dark:shadow-black/40";
+// The output section shows one pane, named by its data-view. The other hides at once; the shown one fades in.
+const pane =
+  "col-start-1 row-start-1 min-h-0 transition-opacity duration-150 motion-reduce:transition-none";
 ---
 
 <html lang="en" class="bg-surface font-sans text-fg antialiased">
@@ -25,9 +36,10 @@ const button =
   </head>
   <!-- text-sm is on body because on html it would shrink the rem, and with it every other size. -->
   <body class="flex h-dvh flex-col text-sm">
-    <header class="flex h-12 items-center gap-2 border-b border-line px-3">
-      <h1 class="mr-2 text-base font-semibold tracking-tight">
-        Flick <span class="font-normal text-muted">Sandbox</span>
+    <!-- Phones get a shorter title and tighter spacing, so the run controls fit at 390px. -->
+    <header class="flex h-12 items-center gap-1.5 border-b border-line px-3 sm:gap-2">
+      <h1 class="mr-1 text-base font-semibold tracking-tight sm:mr-2">
+        Flick <span class="font-normal text-muted max-sm:hidden">Sandbox</span>
       </h1>
       <button
         class:list={[
@@ -37,16 +49,7 @@ const button =
         popovertarget="examples"
       >
         Examples
-        <svg viewBox="0 0 16 16" class="size-3" aria-hidden="true">
-          <path
-            d="m4 6 4 4 4-4"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.75"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          ></path>
-        </svg>
+        <Chevron />
       </button>
       <!-- Full width under the header on phones; from sm, a fixed width lined up with the button. -->
       <div
@@ -69,14 +72,48 @@ const button =
       <button class:list={[button, "ml-auto text-muted"]} id="share">
         Share
       </button>
-      <button
-        id="run"
-        class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3 font-medium text-white hover:bg-primary/90 data-running:bg-fg data-running:text-surface"
+      <div class="flex [anchor-name:--run-split]">
+        <button
+          id="run"
+          class:list={[
+            runPart,
+            "peer gap-1.5 rounded-l-lg pr-2.5 pl-3 data-running:bg-fg data-running:text-surface",
+          ]}
+        >
+          <span data-label class="max-sm:hidden">
+            Run
+          </span>
+          <span data-short-label class="sm:hidden">
+            Run
+          </span>
+          <!-- Phones have no keyboard, so the shortcut hint is hidden there. -->
+          <kbd class="font-sans text-xs opacity-70 max-md:hidden"></kbd>
+        </button>
+        <button
+          aria-label="Choose what Run does"
+          popovertarget="run-modes"
+          class:list={[
+            runPart,
+            "rounded-r-lg border-l border-current/25 px-1.5 peer-data-running:bg-fg peer-data-running:text-surface sm:px-2",
+          ]}
+        >
+          <Chevron />
+        </button>
+      </div>
+      <div
+        id="run-modes"
+        popover
+        role="menu"
+        aria-label="Run"
+        class:list={[
+          menu,
+          "[position-anchor:--run-split] right-[anchor(right)]",
+        ]}
       >
-        <!-- Phones have no keyboard, so the shortcut hint is hidden there. -->
-        <span>Run</span>
-        <kbd class="font-sans text-xs opacity-70 max-md:hidden"></kbd>
-      </button>
+        {Object.entries(MODES).map(([mode, { menuLabel }]) => (
+          <MenuItem data-mode={mode}>{menuLabel}</MenuItem>
+        ))}
+      </div>
     </header>
 
     <!-- Stacked on phones; side by side from md, with the editor's share of the width in --split. -->
@@ -95,12 +132,32 @@ const button =
         id="divider"
         role="separator"
         aria-orientation="vertical"
-        aria-label="Resize editor and terminal"
+        aria-label="Resize editor and output"
         tabindex="0"
         class="relative z-10 cursor-col-resize touch-none bg-line before:absolute before:inset-y-0 before:-inset-x-1 hover:bg-primary hover:outline-2 hover:outline-primary active:bg-primary active:outline-2 active:outline-primary max-md:pointer-events-none"
       ></div>
-      <section class="bg-sunken py-3 pl-4 font-mono" aria-label="Terminal">
-        <div id="terminal" class="h-full"></div>
+      <section
+        id="output"
+        data-view="terminal"
+        class="group/output grid grid-cols-1 grid-rows-1 bg-sunken font-mono"
+        aria-label="Output"
+      >
+        <div
+          class:list={[
+            pane,
+            "py-3 pl-4 group-data-[view=listing]/output:invisible group-data-[view=listing]/output:opacity-0 group-data-[view=listing]/output:transition-none",
+          ]}
+        >
+          <div id="terminal" class="h-full"></div>
+        </div>
+        <!-- While a new listing compiles, the old one dims, after a beat so quick compiles don't flicker. -->
+        <div
+          id="listing"
+          class:list={[
+            pane,
+            "group-data-running/output:opacity-50 group-data-running/output:delay-150 group-data-[view=terminal]/output:invisible group-data-[view=terminal]/output:opacity-0 group-data-[view=terminal]/output:transition-none",
+          ]}
+        ></div>
       </section>
     </main>
 
@@ -109,9 +166,15 @@ const button =
 </html>
 
 <script>
-  import { CODE_KEY } from "@/consts";
+  import { CODE_KEY, MODE_KEY } from "@/consts";
   import { examples } from "@/examples";
-  import { createEditor, setCode } from "@/lib/editor";
+  import {
+    createEditor,
+    createListing,
+    setCode,
+    showListing,
+  } from "@/lib/editor";
+  import { MODES, parseMode } from "@/lib/modes";
   import { createRunner } from "@/lib/runner";
   import { shareUrl, sharedCode } from "@/lib/share";
   import { getItem, setItem } from "@/lib/storage";
@@ -122,7 +185,49 @@ const button =
   const examplesPopover = document.getElementById("examples")!;
   const shareButton = document.getElementById("share")!;
   const runButton = document.getElementById("run")!;
+  const runLabel = runButton.querySelector("[data-label]")!;
+  const runShortLabel = runButton.querySelector("[data-short-label]")!;
+  const modeMenu = document.getElementById("run-modes")!;
+  const output = document.getElementById("output")!;
   const welcome = document.getElementById("welcome") as HTMLDialogElement;
+
+  let mode = parseMode(getItem(MODE_KEY));
+  const renderMode = () => {
+    const running = runButton.hasAttribute("data-running");
+    const { buttonLabel, shortLabel } = MODES[mode];
+    runLabel.textContent = running ? "Stop" : buttonLabel;
+    runShortLabel.textContent = running ? "Stop" : shortLabel;
+    for (const item of modeMenu.querySelectorAll<HTMLElement>("[data-mode]"))
+      item.ariaChecked = String(item.dataset.mode === mode);
+  };
+  // Before anything is awaited, so the button never shows the wrong label.
+  renderMode();
+
+  /** Opening a menu focuses its checked item; arrow keys move between items and Tab leaves. */
+  const addMenuKeys = (menu: HTMLElement) => {
+    const items = [
+      ...menu.querySelectorAll<HTMLElement>("[role=menuitemradio]"),
+    ];
+    menu.addEventListener("toggle", (event) => {
+      if ((event as ToggleEvent).newState === "open")
+        items.find((item) => item.ariaChecked === "true")?.focus();
+    });
+    menu.addEventListener("keydown", (event) => {
+      if (event.key === "Tab") return menu.hidePopover();
+      const index = items.indexOf(document.activeElement as HTMLElement);
+      const targets: Record<string, number> = {
+        ArrowDown: index + 1,
+        ArrowUp: index - 1,
+        Home: 0,
+        End: items.length - 1,
+      };
+      const target = targets[event.key];
+      if (target === undefined) return;
+      event.preventDefault();
+      items[(target + items.length) % items.length].focus();
+    });
+  };
+  addMenuKeys(modeMenu);
 
   const linkCode = await sharedCode();
   const savedCode = getItem(CODE_KEY);
@@ -148,20 +253,43 @@ const button =
   // xterm measures its cell size once, so the font has to be ready before it opens.
   const terminal = document.getElementById("terminal")!;
   await document.fonts.load(`13px ${getComputedStyle(terminal).fontFamily}`);
-  const runner = createRunner(terminal, (running) => {
-    runButton.toggleAttribute("data-running", running);
-    runButton.firstElementChild!.textContent = running ? "Stop" : "Run";
+  const listing = createListing(document.getElementById("listing")!);
+  const runner = createRunner(terminal, {
+    hint: MODES[mode].hint,
+    onRunningChange(running) {
+      runButton.toggleAttribute("data-running", running);
+      output.toggleAttribute("data-running", running);
+      renderMode();
+    },
+    onOutput(result) {
+      if (result.view === "listing") {
+        const { emit, text } = result;
+        showListing(listing, text, emit.language, emit.name);
+      }
+      output.dataset.view = result.view;
+    },
   });
-  const run = (trigger: "button" | "shortcut") => {
+  const run = (trigger: "button" | "shortcut" | "mode_menu") => {
     const code = editor.state.doc.toString();
     posthog.capture("run_started", {
       trigger,
+      mode,
       code_lines: editor.state.doc.lines,
       // Tells unedited examples apart from code people wrote.
       example: examples.find((example) => example.code === code)?.name ?? null,
     });
-    runner.start(code);
+    runner.start(code, mode);
   };
+
+  modeMenu.addEventListener("click", (event) => {
+    const item = (event.target as Element).closest<HTMLElement>("[data-mode]");
+    if (!item) return;
+    mode = parseMode(item.dataset.mode!);
+    setItem(MODE_KEY, mode);
+    renderMode();
+    modeMenu.hidePopover();
+    run("mode_menu");
+  });
 
   const isApple = /Mac|iPhone|iPad/.test(navigator.platform);
   runButton.querySelector("kbd")!.textContent = isApple ? "⌘↵" : "Ctrl ↵";
