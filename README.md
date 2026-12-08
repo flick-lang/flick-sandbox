@@ -45,6 +45,7 @@ Sandboxes start from the `sandbox:latest` image in Vercel Container Registry, se
 
 - have `flick` on its `PATH` and a writable working directory, since runs execute `flick main.fl && ./main` there
 - accept `--emit llvm-ir` and `--emit asm` with `-o -`, which the IR and assembly views run
+- accept `-O0`, `-O1`, `-O2` and `-O3`, since every run passes the selected optimization level
 - exit non-zero from `flick` when a compile fails; the run script uses only shell builtins, so it can't clear out an old `main` first
 - not install `sudo`
 - need no network access

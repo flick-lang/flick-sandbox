@@ -2,6 +2,8 @@
 export const CODE_KEY = "flick:code";
 /** localStorage key for what Run does: run the program, or show its LLVM IR or assembly. */
 export const MODE_KEY = "flick:mode";
+/** localStorage key for the optimization level every run compiles with. */
+export const OPT_LEVEL_KEY = "flick:opt-level";
 /** localStorage key for setting if the welcome dialog has been shown. */
 export const WELCOME_KEY = "flick:welcome-seen";
 

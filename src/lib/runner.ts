@@ -3,7 +3,7 @@ import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import posthog from "posthog-js";
 import { LIFETIME_MS } from "@/consts";
-import { type Emit, MODES, type Mode } from "@/lib/modes";
+import { type Emit, MODES, type Mode, type OptLevel } from "@/lib/modes";
 
 interface Sandbox {
   name: string;
@@ -18,6 +18,7 @@ interface Sandbox {
 type Run = {
   /** What the run emits for the listing, or null when it runs the program. */
   emit: Emit | null;
+  optLevel: OptLevel;
   socket?: WebSocket;
   /** How long creating a sandbox took, or null when a running one was reused. */
   sandboxStartMs: number | null;
@@ -54,12 +55,13 @@ export type Output =
 // $1 is the code. The image has only a shell and flick, so the script sticks to builtins. flick exits
 // non-zero when a compile fails, so a ./main left by an earlier run is never started. An emit's
 // output becomes the listing, so it prints nothing else.
-function script(emit: Emit | null) {
+function script({ emit, optLevel }: Run) {
+  const flick = `flick main.fl -O${optLevel}`;
   const steps = emit
-    ? [`flick main.fl --emit ${emit.kind} -o -`]
+    ? [`${flick} --emit ${emit.kind} -o -`]
     : [
         `printf '${COMPILING_LINE}\\n'`,
-        "flick main.fl",
+        flick,
         `printf '${RUNNING_LINE}\\n'`,
         "./main",
       ];
@@ -278,7 +280,7 @@ export function createRunner(
       const startMessage = JSON.stringify({
         type: "start",
         command: "sh",
-        args: ["-c", script(emit), "sh", code],
+        args: ["-c", script(run), "sh", code],
         env: ["TERM=xterm-256color"],
         cols: terminal.cols,
         rows: terminal.rows,
@@ -348,7 +350,7 @@ export function createRunner(
     };
   }
 
-  async function start(code: string, mode: Mode) {
+  async function start(code: string, mode: Mode, optLevel: OptLevel) {
     // Ends the previous run without a status line, which would land in the freshly cleared terminal.
     if (currentRun) finish(currentRun, "restarted");
     terminal.reset();
@@ -365,6 +367,7 @@ export function createRunner(
 
     const run: Run = {
       emit,
+      optLevel,
       sandboxStartMs: null,
       compileMs: null,
       programStartedAt: null,

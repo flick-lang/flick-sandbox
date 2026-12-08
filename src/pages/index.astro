@@ -5,7 +5,7 @@ import MenuItem from "@/components/MenuItem.astro";
 import WelcomeDialog from "@/components/WelcomeDialog.astro";
 import PostHog from "@/components/PostHog.astro";
 import { examples } from "@/examples";
-import { MODES } from "@/lib/modes";
+import { MODES, OPT_LEVELS } from "@/lib/modes";
 import "@/styles/global.css";
 
 const button =
@@ -72,6 +72,34 @@ const pane =
       <button class:list={[button, "ml-auto text-muted"]} id="share">
         Share
       </button>
+      <button
+        class:list={[
+          button,
+          "border border-line [anchor-name:--opt-button] max-sm:px-2",
+        ]}
+        popovertarget="opt-levels"
+      >
+        <span class="sr-only">Optimization level</span>
+        <span id="opt-label">O1</span>
+        <Chevron />
+      </button>
+      <div
+        id="opt-levels"
+        popover
+        role="menu"
+        aria-label="Optimization level"
+        class:list={[
+          menu,
+          "[position-anchor:--opt-button] right-[anchor(right)]",
+        ]}
+      >
+        {Object.entries(OPT_LEVELS).map(([level, description]) => (
+          <MenuItem value={level}>
+            <span class="w-6 font-medium">O{level}</span>
+            <span class="text-muted">{description}</span>
+          </MenuItem>
+        ))}
+      </div>
       <div class="flex [anchor-name:--run-split]">
         <button
           id="run"
@@ -111,7 +139,7 @@ const pane =
         ]}
       >
         {Object.entries(MODES).map(([mode, { menuLabel }]) => (
-          <MenuItem data-mode={mode}>{menuLabel}</MenuItem>
+          <MenuItem value={mode}>{menuLabel}</MenuItem>
         ))}
       </div>
     </header>
@@ -166,7 +194,7 @@ const pane =
 </html>
 
 <script>
-  import { CODE_KEY, MODE_KEY } from "@/consts";
+  import { CODE_KEY, MODE_KEY, OPT_LEVEL_KEY } from "@/consts";
   import { examples } from "@/examples";
   import {
     createEditor,
@@ -174,7 +202,7 @@ const pane =
     setCode,
     showListing,
   } from "@/lib/editor";
-  import { MODES, parseMode } from "@/lib/modes";
+  import { MODES, parseMode, parseOptLevel } from "@/lib/modes";
   import { createRunner } from "@/lib/runner";
   import { shareUrl, sharedCode } from "@/lib/share";
   import { getItem, setItem } from "@/lib/storage";
@@ -188,8 +216,15 @@ const pane =
   const runLabel = runButton.querySelector("[data-label]")!;
   const runShortLabel = runButton.querySelector("[data-short-label]")!;
   const modeMenu = document.getElementById("run-modes")!;
+  const optLabel = document.getElementById("opt-label")!;
+  const optMenu = document.getElementById("opt-levels")!;
   const output = document.getElementById("output")!;
   const welcome = document.getElementById("welcome") as HTMLDialogElement;
+
+  const check = (menu: HTMLElement, value: string) => {
+    for (const item of menu.querySelectorAll<HTMLElement>("[data-value]"))
+      item.ariaChecked = String(item.dataset.value === value);
+  };
 
   let mode = parseMode(getItem(MODE_KEY));
   const renderMode = () => {
@@ -197,37 +232,16 @@ const pane =
     const { buttonLabel, shortLabel } = MODES[mode];
     runLabel.textContent = running ? "Stop" : buttonLabel;
     runShortLabel.textContent = running ? "Stop" : shortLabel;
-    for (const item of modeMenu.querySelectorAll<HTMLElement>("[data-mode]"))
-      item.ariaChecked = String(item.dataset.mode === mode);
+    check(modeMenu, mode);
   };
-  // Before anything is awaited, so the button never shows the wrong label.
+  let optLevel = parseOptLevel(getItem(OPT_LEVEL_KEY));
+  const renderOptLevel = () => {
+    optLabel.textContent = `O${optLevel}`;
+    check(optMenu, optLevel);
+  };
+  // Before anything is awaited, so the buttons never show the wrong label.
   renderMode();
-
-  /** Opening a menu focuses its checked item; arrow keys move between items and Tab leaves. */
-  const addMenuKeys = (menu: HTMLElement) => {
-    const items = [
-      ...menu.querySelectorAll<HTMLElement>("[role=menuitemradio]"),
-    ];
-    menu.addEventListener("toggle", (event) => {
-      if ((event as ToggleEvent).newState === "open")
-        items.find((item) => item.ariaChecked === "true")?.focus();
-    });
-    menu.addEventListener("keydown", (event) => {
-      if (event.key === "Tab") return menu.hidePopover();
-      const index = items.indexOf(document.activeElement as HTMLElement);
-      const targets: Record<string, number> = {
-        ArrowDown: index + 1,
-        ArrowUp: index - 1,
-        Home: 0,
-        End: items.length - 1,
-      };
-      const target = targets[event.key];
-      if (target === undefined) return;
-      event.preventDefault();
-      items[(target + items.length) % items.length].focus();
-    });
-  };
-  addMenuKeys(modeMenu);
+  renderOptLevel();
 
   const linkCode = await sharedCode();
   const savedCode = getItem(CODE_KEY);
@@ -269,26 +283,66 @@ const pane =
       output.dataset.view = result.view;
     },
   });
-  const run = (trigger: "button" | "shortcut" | "mode_menu") => {
+  const run = (trigger: "button" | "shortcut" | "mode_menu" | "opt_menu") => {
     const code = editor.state.doc.toString();
     posthog.capture("run_started", {
       trigger,
       mode,
+      opt_level: optLevel,
       code_lines: editor.state.doc.lines,
       // Tells unedited examples apart from code people wrote.
       example: examples.find((example) => example.code === code)?.name ?? null,
     });
-    runner.start(code, mode);
+    runner.start(code, mode, optLevel);
   };
 
-  modeMenu.addEventListener("click", (event) => {
-    const item = (event.target as Element).closest<HTMLElement>("[data-mode]");
-    if (!item) return;
-    mode = parseMode(item.dataset.mode!);
+  /**
+   * Opening a menu focuses its checked item, arrow keys move between items and Tab leaves.
+   * Picking an item passes its value to onPick.
+   */
+  const wireMenu = (menu: HTMLElement, onPick: (value: string) => void) => {
+    const items = [
+      ...menu.querySelectorAll<HTMLElement>("[role=menuitemradio]"),
+    ];
+    menu.addEventListener("toggle", (event) => {
+      if ((event as ToggleEvent).newState === "open")
+        items.find((item) => item.ariaChecked === "true")?.focus();
+    });
+    menu.addEventListener("keydown", (event) => {
+      if (event.key === "Tab") return menu.hidePopover();
+      const index = items.indexOf(document.activeElement as HTMLElement);
+      const targets: Record<string, number> = {
+        ArrowDown: index + 1,
+        ArrowUp: index - 1,
+        Home: 0,
+        End: items.length - 1,
+      };
+      const target = targets[event.key];
+      if (target === undefined) return;
+      event.preventDefault();
+      items[(target + items.length) % items.length].focus();
+    });
+    menu.addEventListener("click", (event) => {
+      const item = (event.target as Element).closest<HTMLElement>(
+        "[data-value]",
+      );
+      if (!item) return;
+      menu.hidePopover();
+      onPick(item.dataset.value!);
+    });
+  };
+  // Picking a mode or a level runs straight away, so the result always matches the menus.
+  wireMenu(modeMenu, (value) => {
+    mode = parseMode(value);
     setItem(MODE_KEY, mode);
     renderMode();
-    modeMenu.hidePopover();
     run("mode_menu");
+  });
+  wireMenu(optMenu, (value) => {
+    optLevel = parseOptLevel(value);
+    setItem(OPT_LEVEL_KEY, optLevel);
+    renderOptLevel();
+    run("opt_menu");
   });
 
   const isApple = /Mac|iPhone|iPad/.test(navigator.platform);

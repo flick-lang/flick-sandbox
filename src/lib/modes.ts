@@ -45,6 +45,23 @@ export const MODES: Record<Mode, ModeInfo> = {
   },
 };
 
+export type OptLevel = "0" | "1" | "2" | "3";
+
+/** Each level flick accepts as -O<level>, with what it trades for. */
+export const OPT_LEVELS: Record<OptLevel, string> = {
+  "0": "None",
+  "1": "Basic",
+  "2": "Moderate",
+  "3": "Aggressive",
+};
+
+/** The stored level, or O1 when there is none or flick doesn't accept it. */
+export function parseOptLevel(value: string | null): OptLevel {
+  return value !== null && Object.hasOwn(OPT_LEVELS, value)
+    ? (value as OptLevel)
+    : "1";
+}
+
 /** The stored mode, or run when there is none or it's no longer a mode. */
 export function parseMode(value: string | null): Mode {
   return value !== null && Object.hasOwn(MODES, value)
