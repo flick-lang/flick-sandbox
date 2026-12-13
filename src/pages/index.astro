@@ -76,10 +76,7 @@ const pane =
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary" />
-    <script
-      type="application/ld+json"
-      set:html={JSON.stringify(jsonLd).replaceAll("<", "\\u003c")}
-    />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <Font cssVariable="--font-inter" preload />
     <Font cssVariable="--font-jetbrains-mono" />
     <PostHog />
