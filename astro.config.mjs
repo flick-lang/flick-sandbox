@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig, fontProviders } from "astro/config";
 
+import sitemap from "@astrojs/sitemap";
 import vercel from "@astrojs/vercel";
 import { cacheVercel } from "@astrojs/vercel/cache";
 
@@ -14,6 +15,8 @@ if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 // https://astro.build/config
 export default defineConfig({
   site: "https://flick-lang.com",
+
+  integrations: [sitemap()],
 
   session: false,
   adapter: vercel(),

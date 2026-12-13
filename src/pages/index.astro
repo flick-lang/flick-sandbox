@@ -8,6 +8,10 @@ import { examples } from "@/examples";
 import { MODES, OPT_LEVELS } from "@/lib/modes";
 import "@/styles/global.css";
 
+const title = "Flick Sandbox";
+const description = "Write and run Flick programs in your browser.";
+const canonical = new URL(Astro.url.pathname, Astro.site);
+
 const button =
   "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 font-medium whitespace-nowrap hover:bg-hover hover:text-fg";
 // Both halves of the Run button turn into a Stop button while a run is active.
@@ -24,12 +28,17 @@ const pane =
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta
-      name="description"
-      content="Write and run Flick programs in your browser."
-    />
+    <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Flick Sandbox</title>
+    <title>{title}</title>
+    <link rel="canonical" href={canonical} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={title} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
     <Font cssVariable="--font-inter" preload />
     <Font cssVariable="--font-jetbrains-mono" />
     <PostHog />
