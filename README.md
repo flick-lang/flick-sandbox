@@ -1,6 +1,6 @@
 # Flick Sandbox
 
-A web playground for the [Flick](https://github.com/flick-lang/flick) programming language. Edit code, press Run, and the compiler and your program run in a real terminal that also takes keyboard input. Run's menu can instead show the program's LLVM IR or assembly.
+A web playground for the [Flick](https://github.com/flick-lang/flick) programming language, live at [flick-lang.com](https://flick-lang.com). Edit code, press Run, and the compiler and your program run in a real terminal that also takes keyboard input. Run's menu can instead show the program's LLVM IR or assembly.
 
 ## How it works
 
