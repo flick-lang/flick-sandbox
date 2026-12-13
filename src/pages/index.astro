@@ -1,5 +1,6 @@
 ---
 import { Font } from "astro:assets";
+import type { Graph } from "schema-dts";
 import Chevron from "@/components/Chevron.astro";
 import MenuItem from "@/components/MenuItem.astro";
 import WelcomeDialog from "@/components/WelcomeDialog.astro";
@@ -8,9 +9,45 @@ import { examples } from "@/examples";
 import { MODES, OPT_LEVELS } from "@/lib/modes";
 import "@/styles/global.css";
 
-const title = "Flick Sandbox";
-const description = "Write and run Flick programs in your browser.";
+const siteName = "Flick Sandbox";
+const title = "Flick Sandbox: Run the Flick Programming Language Online";
+const description =
+  "Try Flick, a small compiled language with Rust-based syntax, in your browser. Run code in a real terminal or view its LLVM IR and assembly at -O0 to -O3.";
 const canonical = new URL(Astro.url.pathname, Astro.site);
+
+const jsonLd: Graph = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://flick-lang.com/#organization",
+      name: "Flick",
+      url: "https://flick-lang.com/",
+      sameAs: ["https://github.com/flick-lang"],
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://flick-lang.com/#website",
+      url: "https://flick-lang.com/",
+      name: siteName,
+      inLanguage: "en",
+      publisher: { "@id": "https://flick-lang.com/#organization" },
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://flick-lang.com/#compiler",
+      name: "Flick",
+      description:
+        "The Flick programming language: a small compiled language with Rust-based syntax, written to explore compiler design. Its compiler emits executables, object files, assembly, LLVM IR or LLVM bitcode.",
+      codeRepository: "https://github.com/flick-lang/flick",
+      programmingLanguage: "Rust",
+      license: "https://opensource.org/license/mit",
+      dateCreated: "2022-04-25",
+      publisher: { "@id": "https://flick-lang.com/#organization" },
+      sameAs: ["https://github.com/flick-lang/flick"],
+    },
+  ],
+};
 
 const button =
   "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 font-medium whitespace-nowrap hover:bg-hover hover:text-fg";
@@ -34,11 +71,12 @@ const pane =
     <link rel="canonical" href={canonical} />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content={title} />
+    <meta property="og:site_name" content={siteName} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <Font cssVariable="--font-inter" preload />
     <Font cssVariable="--font-jetbrains-mono" />
     <PostHog />
@@ -48,7 +86,7 @@ const pane =
     <!-- Phones get a shorter title and tighter spacing, so the run controls fit at 390px. -->
     <header class="flex h-12 items-center gap-1.5 border-b border-line px-3 sm:gap-2">
       <h1 class="mr-1 text-base font-semibold tracking-tight sm:mr-2">
-        Flick <span class="font-normal text-muted max-sm:hidden">Sandbox</span>
+        Flick <span class="font-normal text-muted max-sm:sr-only">Sandbox</span>
       </h1>
       <button
         class:list={[
