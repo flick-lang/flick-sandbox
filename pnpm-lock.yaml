@@ -226,7 +226,7 @@ importers:
         version: 7.5.2(@types/node@24.19.5)(@vercel/functions@3.12.1)(jiti@2.7.0)(yaml@2.9.1)
       posthog-js:
         specifier: ^1.450.0
-        version: 1.464.0
+        version: 1.464.2
     devDependencies:
       '@astrojs/check':
         specifier: ^0.9.12
@@ -2200,8 +2200,8 @@ packages:
     resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
     engines: {node: ^10 || ^12 || >=14}
 
-  posthog-js@1.464.0:
-    resolution: {integrity: sha512-XVis2t3qV/X4vB35zyhtYskYDUaOQ1+M/YimXnZZEXg4NcTaF2V8hU2Z7fXHduLP1UvFPidwTlhPMcTRVd70EA==}
+  posthog-js@1.464.2:
+    resolution: {integrity: sha512-URBI+rgAVL7l+jcrIHNMS0FhhlP0W3zGgIqUSVselbcbMwP+GJ6xWH085pZt6JTyXSXU+HSGwXzjnpnYfRPH7w==}
     peerDependencies:
       '@types/react': '>=16.8.0'
       react: '>=16.8.0'
@@ -4607,7 +4607,7 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.3.0
 
-  posthog-js@1.464.0:
+  posthog-js@1.464.2:
     dependencies:
       '@posthog/browser-common': 0.16.15
       '@posthog/core': 1.74.0
