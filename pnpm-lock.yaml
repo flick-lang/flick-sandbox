@@ -214,7 +214,7 @@ importers:
         version: 1.2.5
       '@vercel/sandbox':
         specifier: ^5.0.0
-        version: 5.3.1
+        version: 5.4.0
       '@xterm/addon-fit':
         specifier: ^0.11.0
         version: 0.11.0
@@ -1438,8 +1438,8 @@ packages:
   '@vercel/routing-utils@6.6.1':
     resolution: {integrity: sha512-rIVybdiezAVE4KZVjXRrKHUEoUNW1RzNTkcUR/0v1rsOnxn2EqNjleNP7HFoPlr0vfWvXUUtUKPTM7AFxIcJnw==}
 
-  '@vercel/sandbox@5.3.1':
-    resolution: {integrity: sha512-+j88j7bSqchmboA2wpphDPpkrGJ3pJvNQJBS5e/AIkLIKqo74Tb9Y6Fpi6Tq1FvoIdRudzCv3y2jkRJkAZP5YA==}
+  '@vercel/sandbox@5.4.0':
+    resolution: {integrity: sha512-FVRTA2I6hqnnqEn6IKnvvg21948hGlP6MBPB4ieVvbpmkrF9+Z177Ezh/p2CJLQx8CupYWT3ZmtrR/AhB1Y2vg==}
     engines: {node: '>=22.19.0'}
 
   '@volar/kit@2.4.33':
@@ -3853,7 +3853,7 @@ snapshots:
     optionalDependencies:
       ajv: 6.15.0
 
-  '@vercel/sandbox@5.3.1':
+  '@vercel/sandbox@5.4.0':
     dependencies:
       '@vercel/detect-agent': 1.2.7
       '@vercel/drives': 1.2.5
