@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796772011,
-        "narHash": "sha256-0UIi5/NxL+a6ONv0N/t1gd1x6UgymtqCgLmAGKkbSXU=",
+        "lastModified": 1797841345,
+        "narHash": "sha256-hO/xF/F7smKRs4Gd8F8M0rEcKONzWHLqpGgJf9t+Ow0=",
         "owner": "flick-lang",
         "repo": "flick",
-        "rev": "992004748782f62a3984b9e2cb151d5fe2726ccc",
+        "rev": "4219064ae755aecc850608bd3f6814f6a7771e0c",
         "type": "github"
       },
       "original": {
@@ -22,11 +22,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796307004,
-        "narHash": "sha256-wy405DRaPEGhNwaBtRLZQCSsyqvfelMXIAlUyd0pJ8w=",
-        "rev": "9166c1c574e359658c018c4a8a852ded7e553a18",
+        "lastModified": 1797493581,
+        "narHash": "sha256-TqYGLvvevR9E1EF4SG3Juq2yTNZ3bhzbSDR5BchNoX4=",
+        "rev": "1e69be93f90631933f1b6cb823bc985c152d2575",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixpkgs/nixpkgs-27.05pre1135301.9166c1c574e3/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixpkgs/nixpkgs-27.05pre1144026.1e69be93f906/nixexprs.tar.zst"
       },
       "original": {
         "type": "tarball",
